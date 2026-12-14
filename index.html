@@ -1,0 +1,2185 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="เว็บบันทึกกิจกรรมประจำวันภาษาไทย ใช้งานง่าย เก็บข้อมูลในเบราว์เซอร์ รองรับโหมดมืด และสำรองข้อมูล JSON">
+  <title>บันทึกกิจกรรมประจำวัน</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%234f46e5'/%3E%3Cpath d='M20 33l8 8 16-18' fill='none' stroke='%23ffffff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --surface-subtle: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --primary-soft: #eef2ff;
+      --primary-text: #3730a3;
+      --success: #16a34a;
+      --success-soft: #dcfce7;
+      --success-text: #166534;
+      --warning: #d97706;
+      --warning-soft: #fef3c7;
+      --warning-text: #92400e;
+      --danger: #dc2626;
+      --danger-soft: #fee2e2;
+      --danger-text: #991b1b;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.06);
+      --shadow-lg: 0 18px 40px rgba(15, 23, 42, 0.16);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --focus-ring: 0 0 0 3px rgba(79, 70, 229, 0.25);
+
+      /* Category badge colors */
+      --cat-work-bg: #e0e7ff;
+      --cat-work-fg: #3730a3;
+      --cat-study-bg: #dbeafe;
+      --cat-study-fg: #1e40af;
+      --cat-health-bg: #dcfce7;
+      --cat-health-fg: #166534;
+      --cat-personal-bg: #fce7f3;
+      --cat-personal-fg: #9d174d;
+      --cat-other-bg: #f1f5f9;
+      --cat-other-fg: #334155;
+    }
+
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #0b1120;
+      --surface: #131c31;
+      --surface-subtle: #1b2640;
+      --border: #26334d;
+      --border-strong: #374766;
+      --text: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --primary: #6366f1;
+      --primary-hover: #818cf8;
+      --primary-soft: rgba(99, 102, 241, 0.18);
+      --primary-text: #c7d2fe;
+      --success: #22c55e;
+      --success-soft: rgba(34, 197, 94, 0.16);
+      --success-text: #86efac;
+      --warning: #f59e0b;
+      --warning-soft: rgba(245, 158, 11, 0.16);
+      --warning-text: #fcd34d;
+      --danger: #f87171;
+      --danger-soft: rgba(239, 68, 68, 0.18);
+      --danger-text: #fca5a5;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28);
+      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.34);
+      --shadow-lg: 0 20px 44px rgba(0, 0, 0, 0.55);
+      --focus-ring: 0 0 0 3px rgba(99, 102, 241, 0.35);
+
+      --cat-work-bg: rgba(99, 102, 241, 0.22);
+      --cat-work-fg: #c7d2fe;
+      --cat-study-bg: rgba(59, 130, 246, 0.22);
+      --cat-study-fg: #bfdbfe;
+      --cat-health-bg: rgba(34, 197, 94, 0.22);
+      --cat-health-fg: #bbf7d0;
+      --cat-personal-bg: rgba(236, 72, 153, 0.22);
+      --cat-personal-fg: #fbcfe8;
+      --cat-other-bg: rgba(148, 163, 184, 0.2);
+      --cat-other-fg: #e2e8f0;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      font-family: 'IBM Plex Sans Thai', 'Sarabun', 'Noto Sans Thai', 'Segoe UI', Tahoma, system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    button, input, select, textarea {
+      font: inherit;
+      color: inherit;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring);
+    }
+
+    .app-container {
+      max-width: 840px;
+      margin: 0 auto;
+      padding: 24px 16px 56px;
+    }
+
+    /* Header */
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--primary), #7c3aed);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 6px 16px rgba(79, 70, 229, 0.28);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.375rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      line-height: 1.25;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 0.875rem;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 38px;
+      padding: 0 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease, color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: var(--surface-subtle);
+      border-color: var(--border-strong);
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+      color: #ffffff;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--text-secondary);
+    }
+
+    .btn-ghost:hover {
+      background: var(--surface-subtle);
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    .btn-danger-ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--text-muted);
+    }
+
+    .btn-danger-ghost:hover {
+      background: var(--danger-soft);
+      color: var(--danger-text);
+    }
+
+    .btn-icon {
+      width: 38px;
+      padding: 0;
+    }
+
+    .btn-sm {
+      min-height: 32px;
+      padding: 0 10px;
+      font-size: 0.8125rem;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      padding: 18px 20px;
+      margin-bottom: 16px;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    /* Date Bar */
+    .date-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .date-display-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .date-heading-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .date-heading {
+      margin: 0;
+      font-size: 1.125rem;
+      font-weight: 700;
+    }
+
+    .date-relative-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: var(--primary-soft);
+      color: var(--primary-text);
+    }
+
+    .date-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .date-picker-input {
+      min-height: 38px;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--text);
+      font-size: 0.875rem;
+      cursor: pointer;
+    }
+
+    .date-picker-input:hover {
+      border-color: var(--border-strong);
+    }
+
+    .date-quick-btn.is-active {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary-text);
+      font-weight: 600;
+    }
+
+    /* Summary Bar */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .stat-box {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 2px;
+    }
+
+    .stat-label {
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .stat-value {
+      font-size: 1.5rem;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .stat-value.is-done {
+      color: var(--success);
+    }
+
+    .stat-value.is-pending {
+      color: var(--warning);
+    }
+
+    .progress-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .progress-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.8125rem;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .progress-percent {
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--primary), var(--success));
+      transition: width 0.3s ease;
+    }
+
+    /* Form */
+    .section-title {
+      margin: 0 0 12px;
+      font-size: 1rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .add-form-grid {
+      display: grid;
+      grid-template-columns: 1fr 140px 150px;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .add-form-bottom {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: end;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .required-mark {
+      color: var(--danger);
+    }
+
+    .input, .select {
+      width: 100%;
+      min-height: 40px;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--text);
+      font-size: 0.9375rem;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .input:hover, .select:hover {
+      border-color: var(--border-strong);
+    }
+
+    .input:focus, .select:focus {
+      background: var(--surface);
+      border-color: var(--primary);
+    }
+
+    .form-error {
+      margin: 8px 0 0;
+      font-size: 0.8125rem;
+      color: var(--danger);
+      min-height: 1.2em;
+    }
+
+    .form-error:empty {
+      display: none;
+    }
+
+    /* Filter & Search Toolbar */
+    .toolbar {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .toolbar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .status-tabs {
+      display: inline-flex;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .status-tab {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .status-tab:hover {
+      color: var(--text);
+    }
+
+    .status-tab.is-active {
+      background: var(--surface);
+      color: var(--primary);
+      font-weight: 600;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .filter-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      justify-content: flex-end;
+      min-width: 240px;
+    }
+
+    .filter-select {
+      width: auto;
+      min-width: 138px;
+      min-height: 36px;
+      padding: 6px 10px;
+      font-size: 0.875rem;
+    }
+
+    .search-box {
+      position: relative;
+      flex: 1;
+      max-width: 260px;
+      min-width: 150px;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      pointer-events: none;
+      display: flex;
+    }
+
+    .search-input {
+      min-height: 36px;
+      padding: 6px 32px 6px 34px;
+      font-size: 0.875rem;
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 6px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 24px;
+      height: 24px;
+      border: none;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+
+    .search-clear.is-visible {
+      display: inline-flex;
+    }
+
+    .search-clear:hover {
+      background: var(--border);
+      color: var(--text);
+    }
+
+    /* Activity List */
+    .activity-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .activity-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      transition: border-color 0.15s ease, background-color 0.15s ease, opacity 0.2s ease;
+    }
+
+    .activity-item:hover {
+      border-color: var(--border-strong);
+    }
+
+    .activity-item.is-done {
+      opacity: 0.72;
+      background: var(--surface);
+    }
+
+    .activity-checkbox-wrap {
+      padding-top: 2px;
+      flex-shrink: 0;
+    }
+
+    .activity-checkbox {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 22px;
+      height: 22px;
+      margin: 0;
+      border: 2px solid var(--border-strong);
+      border-radius: 6px;
+      background: var(--surface);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .activity-checkbox:hover {
+      border-color: var(--primary);
+    }
+
+    .activity-checkbox:checked {
+      background: var(--success);
+      border-color: var(--success);
+    }
+
+    .activity-checkbox:checked::after {
+      content: "";
+      width: 10px;
+      height: 6px;
+      border-left: 2.2px solid #ffffff;
+      border-bottom: 2.2px solid #ffffff;
+      transform: rotate(-45deg) translate(1px, -1px);
+    }
+
+    .activity-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .activity-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+
+    .activity-title {
+      font-size: 0.96875rem;
+      font-weight: 600;
+      color: var(--text);
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    .activity-item.is-done .activity-title {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .activity-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .time-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .category-badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 2px 10px;
+      border-radius: 999px;
+    }
+
+    .cat-work { background: var(--cat-work-bg); color: var(--cat-work-fg); }
+    .cat-study { background: var(--cat-study-bg); color: var(--cat-study-fg); }
+    .cat-health { background: var(--cat-health-bg); color: var(--cat-health-fg); }
+    .cat-personal { background: var(--cat-personal-bg); color: var(--cat-personal-fg); }
+    .cat-other { background: var(--cat-other-bg); color: var(--cat-other-fg); }
+
+    .activity-note {
+      margin: 6px 0 0;
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
+    }
+
+    .activity-item.is-done .activity-note {
+      color: var(--text-muted);
+    }
+
+    .activity-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 36px 20px;
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      background: var(--surface-subtle);
+      color: var(--text-muted);
+    }
+
+    .empty-state-icon {
+      width: 48px;
+      height: 48px;
+      margin: 0 auto 12px;
+      border-radius: 12px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .empty-state h3 {
+      margin: 0 0 6px;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .empty-state p {
+      margin: 0 0 14px;
+      font-size: 0.875rem;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(2px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.is-open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 480px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      padding: 20px 22px;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-size: 1.125rem;
+      font-weight: 700;
+    }
+
+    .modal-fields {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .modal-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .modal-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    /* Toast */
+    .toast-region {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: calc(100vw - 32px);
+    }
+
+    .toast {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      background: var(--text);
+      color: var(--surface);
+      font-size: 0.875rem;
+      font-weight: 500;
+      box-shadow: var(--shadow-lg);
+      animation: toast-in 0.2s ease;
+    }
+
+    .toast-action {
+      border: 1px solid currentColor;
+      background: transparent;
+      color: inherit;
+      padding: 3px 10px;
+      border-radius: 6px;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .toast-action:hover {
+      opacity: 0.85;
+    }
+
+    @keyframes toast-in {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .app-footer {
+      text-align: center;
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+      margin-top: 24px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* Responsive */
+    @media (max-width: 680px) {
+      .app-container {
+        padding: 16px 12px 48px;
+      }
+
+      .card {
+        padding: 16px;
+      }
+
+      .brand h1 {
+        font-size: 1.2rem;
+      }
+
+      .header-actions {
+        width: 100%;
+        justify-content: flex-start;
+      }
+
+      .add-form-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .add-form-grid .field-title {
+        grid-column: 1 / -1;
+      }
+
+      .add-form-bottom {
+        grid-template-columns: 1fr;
+      }
+
+      .add-form-bottom .btn-primary {
+        width: 100%;
+        min-height: 42px;
+      }
+
+      .filter-controls {
+        width: 100%;
+        justify-content: stretch;
+        flex-wrap: wrap;
+      }
+
+      .search-box {
+        max-width: none;
+        flex: 1 1 180px;
+      }
+
+      .filter-select {
+        flex: 1 1 130px;
+      }
+
+      .summary-grid {
+        gap: 8px;
+      }
+
+      .stat-box {
+        padding: 10px;
+      }
+
+      .stat-value {
+        font-size: 1.25rem;
+      }
+
+      .activity-item {
+        padding: 12px;
+        flex-wrap: wrap;
+      }
+
+      .activity-body {
+        flex: 1 1 calc(100% - 36px);
+      }
+
+      .activity-actions {
+        width: 100%;
+        justify-content: flex-end;
+        padding-top: 6px;
+        border-top: 1px solid var(--border);
+      }
+
+      .modal-row {
+        grid-template-columns: 1fr;
+      }
+
+      .toast-region {
+        left: 16px;
+        right: 16px;
+        bottom: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="3"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+            <path d="M9 16l2 2 4-4"></path>
+          </svg>
+        </div>
+        <div>
+          <h1>บันทึกกิจกรรมประจำวัน</h1>
+          <p>จดบันทึก ติดตาม และสรุปสิ่งที่ทำในแต่ละวัน</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" id="export-btn" class="btn" title="ดาวน์โหลดไฟล์ JSON เพื่อสำรองข้อมูล">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span>ดาวน์โหลดสำรองข้อมูล</span>
+        </button>
+
+        <button type="button" id="import-btn" class="btn" title="นำเข้าข้อมูลจากไฟล์สำรอง JSON">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+          <span>นำเข้าข้อมูล</span>
+        </button>
+        <input type="file" id="import-file-input" class="sr-only" accept=".json,application/json">
+
+        <button type="button" id="theme-toggle-btn" class="btn btn-icon" aria-label="สลับโหมดสว่างและโหมดมืด" title="สลับโหมดสว่าง/มืด">
+          <svg id="theme-icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none;">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+          <svg id="theme-icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <!-- Date Switcher -->
+      <section class="card date-bar" aria-label="เลือกวันที่">
+        <div class="date-display-row">
+          <div class="date-heading-group">
+            <h2 id="thai-date-display" class="date-heading">กำลังโหลดวันที่...</h2>
+            <span id="relative-date-badge" class="date-relative-badge" style="display:none;"></span>
+          </div>
+          <div class="date-controls">
+            <button type="button" id="prev-day-btn" class="btn btn-icon" aria-label="วันก่อนหน้า" title="วันก่อนหน้า">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="15 18 9 12 15 6"></polyline>
+              </svg>
+            </button>
+            <button type="button" id="yesterday-btn" class="btn date-quick-btn">เมื่อวาน</button>
+            <button type="button" id="today-btn" class="btn date-quick-btn">วันนี้</button>
+            <label for="date-picker" class="sr-only">เลือกวันที่จากปฏิทิน</label>
+            <input type="date" id="date-picker" class="date-picker-input">
+            <button type="button" id="next-day-btn" class="btn btn-icon" aria-label="วันถัดไป" title="วันถัดไป">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Daily Summary -->
+      <section class="card" aria-label="สรุปกิจกรรมประจำวัน">
+        <div class="summary-grid">
+          <div class="stat-box">
+            <span class="stat-label">กิจกรรมทั้งหมด</span>
+            <span id="stat-total" class="stat-value">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">เสร็จแล้ว</span>
+            <span id="stat-done" class="stat-value is-done">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">คงเหลือ</span>
+            <span id="stat-pending" class="stat-value is-pending">0</span>
+          </div>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-header">
+            <span>ความคืบหน้าประจำวัน</span>
+            <span id="progress-percent" class="progress-percent">0%</span>
+          </div>
+          <div class="progress-track" role="progressbar" aria-label="ความคืบหน้าประจำวัน" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-bar">
+            <div id="progress-fill" class="progress-fill"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Add Activity Form -->
+      <section class="card" aria-label="เพิ่มกิจกรรมใหม่">
+        <h2 class="section-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="8" x2="12" y2="16"></line>
+            <line x1="8" y1="12" x2="16" y2="12"></line>
+          </svg>
+          <span>เพิ่มกิจกรรม</span>
+        </h2>
+
+        <form id="add-activity-form" novalidate>
+          <div class="add-form-grid">
+            <div class="field field-title">
+              <label for="input-title">ชื่อกิจกรรม <span class="required-mark">*</span></label>
+              <input type="text" id="input-title" class="input" placeholder="เช่น ประชุมทีม, อ่านหนังสือ, ออกกำลังกาย" maxlength="160" required autocomplete="off">
+            </div>
+
+            <div class="field">
+              <label for="input-time">เวลา (ไม่บังคับ)</label>
+              <input type="time" id="input-time" class="input">
+            </div>
+
+            <div class="field">
+              <label for="input-category">หมวดหมู่</label>
+              <select id="input-category" class="select">
+                <option value="งาน">งาน</option>
+                <option value="เรียน">เรียน</option>
+                <option value="สุขภาพ">สุขภาพ</option>
+                <option value="ส่วนตัว">ส่วนตัว</option>
+                <option value="อื่นๆ">อื่นๆ</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="add-form-bottom">
+            <div class="field">
+              <label for="input-note">รายละเอียด / โน้ตสั้นๆ (ไม่บังคับ)</label>
+              <input type="text" id="input-note" class="input" placeholder="บันทึกเพิ่มเติมหรือสถานที่..." maxlength="400" autocomplete="off">
+            </div>
+            <button type="submit" class="btn btn-primary">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+              <span>เพิ่มกิจกรรม</span>
+            </button>
+          </div>
+          <p id="form-error" class="form-error" role="alert"></p>
+        </form>
+      </section>
+
+      <!-- Activity List & Filters -->
+      <section class="card" aria-label="รายการกิจกรรม">
+        <div class="toolbar">
+          <div class="toolbar-row">
+            <div class="status-tabs" role="tablist" aria-label="กรองตามสถานะ">
+              <button type="button" class="status-tab is-active" data-status="all" role="tab" aria-selected="true">ทั้งหมด</button>
+              <button type="button" class="status-tab" data-status="pending" role="tab" aria-selected="false">ยังไม่เสร็จ</button>
+              <button type="button" class="status-tab" data-status="done" role="tab" aria-selected="false">เสร็จแล้ว</button>
+            </div>
+
+            <div class="filter-controls">
+              <label for="filter-category" class="sr-only">กรองตามหมวดหมู่</label>
+              <select id="filter-category" class="select filter-select">
+                <option value="all">ทุกหมวดหมู่</option>
+                <option value="งาน">งาน</option>
+                <option value="เรียน">เรียน</option>
+                <option value="สุขภาพ">สุขภาพ</option>
+                <option value="ส่วนตัว">ส่วนตัว</option>
+                <option value="อื่นๆ">อื่นๆ</option>
+              </select>
+
+              <div class="search-box">
+                <span class="search-icon" aria-hidden="true">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                  </svg>
+                </span>
+                <label for="search-input" class="sr-only">ค้นหากิจกรรม</label>
+                <input type="text" id="search-input" class="input search-input" placeholder="ค้นหากิจกรรม..." autocomplete="off">
+                <button type="button" id="search-clear-btn" class="search-clear" aria-label="ล้างคำค้นหา">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <ul id="activity-list" class="activity-list" aria-live="polite"></ul>
+        <div id="empty-state" class="empty-state" style="display:none;"></div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      ข้อมูลทั้งหมดถูกบันทึกอัตโนมัติในเบราว์เซอร์ของคุณ (LocalStorage) — แนะนำให้ดาวน์โหลดไฟล์สำรองข้อมูลเป็นระยะ
+    </footer>
+  </div>
+
+  <!-- Edit Modal -->
+  <div id="edit-modal-backdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title" aria-hidden="true">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="edit-modal-title">แก้ไขกิจกรรม</h2>
+        <button type="button" id="edit-modal-close" class="btn btn-ghost btn-icon" aria-label="ปิดหน้าต่างแก้ไข">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <form id="edit-activity-form" novalidate>
+        <input type="hidden" id="edit-id">
+        <div class="modal-fields">
+          <div class="field">
+            <label for="edit-title">ชื่อกิจกรรม <span class="required-mark">*</span></label>
+            <input type="text" id="edit-title" class="input" maxlength="160" required autocomplete="off">
+          </div>
+
+          <div class="modal-row">
+            <div class="field">
+              <label for="edit-date">วันที่</label>
+              <input type="date" id="edit-date" class="input" required>
+            </div>
+            <div class="field">
+              <label for="edit-time">เวลา (ไม่บังคับ)</label>
+              <input type="time" id="edit-time" class="input">
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="edit-category">หมวดหมู่</label>
+            <select id="edit-category" class="select">
+              <option value="งาน">งาน</option>
+              <option value="เรียน">เรียน</option>
+              <option value="สุขภาพ">สุขภาพ</option>
+              <option value="ส่วนตัว">ส่วนตัว</option>
+              <option value="อื่นๆ">อื่นๆ</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="edit-note">รายละเอียด / โน้ตสั้นๆ</label>
+            <input type="text" id="edit-note" class="input" maxlength="400" autocomplete="off">
+          </div>
+
+          <p id="edit-error" class="form-error" role="alert"></p>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="edit-cancel-btn" class="btn">ยกเลิก</button>
+          <button type="submit" class="btn btn-primary">บันทึกการแก้ไข</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast notifications -->
+  <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var STORAGE_KEY = 'daily_activity_log_v1';
+      var THEME_KEY = 'daily_activity_log_theme';
+      var VALID_CATEGORIES = ['งาน', 'เรียน', 'สุขภาพ', 'ส่วนตัว', 'อื่นๆ'];
+      var CATEGORY_CLASS_MAP = {
+        'งาน': 'cat-work',
+        'เรียน': 'cat-study',
+        'สุขภาพ': 'cat-health',
+        'ส่วนตัว': 'cat-personal',
+        'อื่นๆ': 'cat-other'
+      };
+
+      var THAI_DAYS = [
+        'วันอาทิตย์',
+        'วันจันทร์',
+        'วันอังคาร',
+        'วันพุธ',
+        'วันพฤหัสบดี',
+        'วันศุกร์',
+        'วันเสาร์'
+      ];
+
+      var THAI_MONTHS = [
+        'มกราคม',
+        'กุมภาพันธ์',
+        'มีนาคม',
+        'เมษายน',
+        'พฤษภาคม',
+        'มิถุนายน',
+        'กรกฎาคม',
+        'สิงหาคม',
+        'กันยายน',
+        'ตุลาคม',
+        'พฤศจิกายน',
+        'ธันวาคม'
+      ];
+
+      var state = {
+        selectedDate: getTodayISO(),
+        statusFilter: 'all',
+        categoryFilter: 'all',
+        searchQuery: '',
+        activities: []
+      };
+
+      var lastDeletedItem = null;
+      var lastFocusedBeforeModal = null;
+
+      // DOM references
+      var el = {
+        thaiDateDisplay: document.getElementById('thai-date-display'),
+        relativeDateBadge: document.getElementById('relative-date-badge'),
+        prevDayBtn: document.getElementById('prev-day-btn'),
+        nextDayBtn: document.getElementById('next-day-btn'),
+        todayBtn: document.getElementById('today-btn'),
+        yesterdayBtn: document.getElementById('yesterday-btn'),
+        datePicker: document.getElementById('date-picker'),
+
+        statTotal: document.getElementById('stat-total'),
+        statDone: document.getElementById('stat-done'),
+        statPending: document.getElementById('stat-pending'),
+        progressPercent: document.getElementById('progress-percent'),
+        progressBar: document.getElementById('progress-bar'),
+        progressFill: document.getElementById('progress-fill'),
+
+        addForm: document.getElementById('add-activity-form'),
+        inputTitle: document.getElementById('input-title'),
+        inputTime: document.getElementById('input-time'),
+        inputCategory: document.getElementById('input-category'),
+        inputNote: document.getElementById('input-note'),
+        formError: document.getElementById('form-error'),
+
+        statusTabs: Array.prototype.slice.call(document.querySelectorAll('.status-tab')),
+        filterCategory: document.getElementById('filter-category'),
+        searchInput: document.getElementById('search-input'),
+        searchClearBtn: document.getElementById('search-clear-btn'),
+
+        activityList: document.getElementById('activity-list'),
+        emptyState: document.getElementById('empty-state'),
+
+        exportBtn: document.getElementById('export-btn'),
+        importBtn: document.getElementById('import-btn'),
+        importFileInput: document.getElementById('import-file-input'),
+
+        themeToggleBtn: document.getElementById('theme-toggle-btn'),
+        themeIconSun: document.getElementById('theme-icon-sun'),
+        themeIconMoon: document.getElementById('theme-icon-moon'),
+
+        editBackdrop: document.getElementById('edit-modal-backdrop'),
+        editForm: document.getElementById('edit-activity-form'),
+        editCloseBtn: document.getElementById('edit-modal-close'),
+        editCancelBtn: document.getElementById('edit-cancel-btn'),
+        editId: document.getElementById('edit-id'),
+        editTitle: document.getElementById('edit-title'),
+        editDate: document.getElementById('edit-date'),
+        editTime: document.getElementById('edit-time'),
+        editCategory: document.getElementById('edit-category'),
+        editNote: document.getElementById('edit-note'),
+        editError: document.getElementById('edit-error'),
+
+        toastRegion: document.getElementById('toast-region')
+      };
+
+      // Date Utilities (strictly local timezone to avoid UTC off-by-one)
+      function formatDateISO(dateObj) {
+        var y = dateObj.getFullYear();
+        var m = String(dateObj.getMonth() + 1).padStart(2, '0');
+        var d = String(dateObj.getDate()).padStart(2, '0');
+        return y + '-' + m + '-' + d;
+      }
+
+      function parseDateISO(iso) {
+        if (!isValidDateISO(iso)) return new Date();
+        var parts = iso.split('-');
+        return new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      }
+
+      function isValidDateISO(str) {
+        if (typeof str !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(str)) return false;
+        var parts = str.split('-').map(Number);
+        var d = new Date(parts[0], parts[1] - 1, parts[2]);
+        return d.getFullYear() === parts[0] && d.getMonth() === parts[1] - 1 && d.getDate() === parts[2];
+      }
+
+      function getTodayISO() {
+        return formatDateISO(new Date());
+      }
+
+      function shiftDateISO(iso, deltaDays) {
+        var d = parseDateISO(iso);
+        d.setDate(d.getDate() + deltaDays);
+        return formatDateISO(d);
+      }
+
+      function formatThaiDate(iso) {
+        var d = parseDateISO(iso);
+        var dayName = THAI_DAYS[d.getDay()];
+        var dayNum = d.getDate();
+        var monthName = THAI_MONTHS[d.getMonth()];
+        var buddhistYear = d.getFullYear() + 543;
+        return dayName + 'ที่ ' + dayNum + ' ' + monthName + ' ' + buddhistYear;
+      }
+
+      function getRelativeDateLabel(iso) {
+        var today = getTodayISO();
+        if (iso === today) return 'วันนี้';
+        if (iso === shiftDateISO(today, -1)) return 'เมื่อวาน';
+        if (iso === shiftDateISO(today, 1)) return 'พรุ่งนี้';
+        return '';
+      }
+
+      function generateId() {
+        if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+          return crypto.randomUUID();
+        }
+        return 'act_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 9);
+      }
+
+      function sanitizeActivity(raw) {
+        if (!raw || typeof raw !== 'object') return null;
+        var title = typeof raw.title === 'string' ? raw.title.trim() : '';
+        if (!title) return null;
+
+        var date = isValidDateISO(raw.date) ? raw.date : getTodayISO();
+        var time = typeof raw.time === 'string' && /^\d{2}:\d{2}$/.test(raw.time.trim()) ? raw.time.trim() : '';
+        var category = VALID_CATEGORIES.indexOf(raw.category) !== -1 ? raw.category : 'อื่นๆ';
+        var note = typeof raw.note === 'string' ? raw.note.trim().slice(0, 400) : '';
+        var id = typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim() : generateId();
+        var createdAt = typeof raw.createdAt === 'number' && isFinite(raw.createdAt) ? raw.createdAt : Date.now();
+
+        return {
+          id: id,
+          date: date,
+          title: title.slice(0, 160),
+          time: time,
+          category: category,
+          note: note,
+          done: Boolean(raw.done),
+          createdAt: createdAt
+        };
+      }
+
+      // Storage
+      function loadActivities() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return [];
+          var parsed = JSON.parse(raw);
+          var list = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.activities) ? parsed.activities : []);
+          var cleaned = [];
+          for (var i = 0; i < list.length; i++) {
+            var item = sanitizeActivity(list[i]);
+            if (item) cleaned.push(item);
+          }
+          return cleaned;
+        } catch (err) {
+          return [];
+        }
+      }
+
+      function saveActivities() {
+        try {
+          var payload = {
+            version: 1,
+            activities: state.activities
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        } catch (err) {
+          showToast('ไม่สามารถบันทึกข้อมูลลงเบราว์เซอร์ได้');
+        }
+      }
+
+      // Theme
+      function initTheme() {
+        var saved = null;
+        try {
+          saved = localStorage.getItem(THEME_KEY);
+        } catch (err) {
+          saved = null;
+        }
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var theme = saved === 'dark' || saved === 'light' ? saved : (prefersDark ? 'dark' : 'light');
+        applyTheme(theme, false);
+      }
+
+      function applyTheme(theme, persist) {
+        if (theme === 'dark') {
+          document.documentElement.setAttribute('data-theme', 'dark');
+          el.themeIconSun.style.display = 'block';
+          el.themeIconMoon.style.display = 'none';
+          el.themeToggleBtn.setAttribute('aria-label', 'เปลี่ยนเป็นโหมดสว่าง');
+          el.themeToggleBtn.setAttribute('title', 'เปลี่ยนเป็นโหมดสว่าง');
+        } else {
+          document.documentElement.removeAttribute('data-theme');
+          el.themeIconSun.style.display = 'none';
+          el.themeIconMoon.style.display = 'block';
+          el.themeToggleBtn.setAttribute('aria-label', 'เปลี่ยนเป็นโหมดมืด');
+          el.themeToggleBtn.setAttribute('title', 'เปลี่ยนเป็นโหมดมืด');
+        }
+        if (persist) {
+          try {
+            localStorage.setItem(THEME_KEY, theme);
+          } catch (err) {
+            // Ignore storage restriction
+          }
+        }
+      }
+
+      function toggleTheme() {
+        var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        applyTheme(isDark ? 'light' : 'dark', true);
+      }
+
+      // SVG helper (static trusted SVG paths only, no user data)
+      function createSvgIcon(paths, size) {
+        var ns = 'http://www.w3.org/2000/svg';
+        var svg = document.createElementNS(ns, 'svg');
+        svg.setAttribute('width', String(size || 16));
+        svg.setAttribute('height', String(size || 16));
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('fill', 'none');
+        svg.setAttribute('stroke', 'currentColor');
+        svg.setAttribute('stroke-width', '2');
+        svg.setAttribute('stroke-linecap', 'round');
+        svg.setAttribute('stroke-linejoin', 'round');
+        svg.setAttribute('aria-hidden', 'true');
+        for (var i = 0; i < paths.length; i++) {
+          var def = paths[i];
+          var node = document.createElementNS(ns, def.tag);
+          var keys = Object.keys(def.attrs);
+          for (var j = 0; j < keys.length; j++) {
+            node.setAttribute(keys[j], def.attrs[keys[j]]);
+          }
+          svg.appendChild(node);
+        }
+        return svg;
+      }
+
+      // Toast helper (safe DOM creation)
+      function showToast(message, actionLabel, actionCallback) {
+        var toast = document.createElement('div');
+        toast.className = 'toast';
+
+        var msgSpan = document.createElement('span');
+        msgSpan.textContent = message;
+        toast.appendChild(msgSpan);
+
+        var dismissed = false;
+        function removeToast() {
+          if (dismissed) return;
+          dismissed = true;
+          if (toast.parentNode) {
+            toast.parentNode.removeChild(toast);
+          }
+        }
+
+        if (actionLabel && typeof actionCallback === 'function') {
+          var actionBtn = document.createElement('button');
+          actionBtn.type = 'button';
+          actionBtn.className = 'toast-action';
+          actionBtn.textContent = actionLabel;
+          actionBtn.addEventListener('click', function () {
+            actionCallback();
+            removeToast();
+          });
+          toast.appendChild(actionBtn);
+        }
+
+        el.toastRegion.appendChild(toast);
+        setTimeout(removeToast, actionLabel ? 5000 : 3000);
+      }
+
+      // Filtering & Sorting
+      function getActivitiesForSelectedDate() {
+        var dayItems = state.activities.filter(function (item) {
+          return item.date === state.selectedDate;
+        });
+        dayItems.sort(function (a, b) {
+          var aHasTime = a.time !== '';
+          var bHasTime = b.time !== '';
+          if (aHasTime && !bHasTime) return -1;
+          if (!aHasTime && bHasTime) return 1;
+          if (aHasTime && bHasTime && a.time !== b.time) {
+            return a.time < b.time ? -1 : 1;
+          }
+          return a.createdAt - b.createdAt;
+        });
+        return dayItems;
+      }
+
+      function getFilteredActivities(dayItems) {
+        var q = state.searchQuery.trim().toLowerCase();
+        return dayItems.filter(function (item) {
+          if (state.statusFilter === 'pending' && item.done) return false;
+          if (state.statusFilter === 'done' && !item.done) return false;
+          if (state.categoryFilter !== 'all' && item.category !== state.categoryFilter) return false;
+          if (q) {
+            var inTitle = item.title.toLowerCase().indexOf(q) !== -1;
+            var inNote = item.note.toLowerCase().indexOf(q) !== -1;
+            var inCategory = item.category.toLowerCase().indexOf(q) !== -1;
+            if (!inTitle && !inNote && !inCategory) return false;
+          }
+          return true;
+        });
+      }
+
+      // Rendering
+      function renderDateBar() {
+        el.thaiDateDisplay.textContent = formatThaiDate(state.selectedDate);
+        el.datePicker.value = state.selectedDate;
+
+        var rel = getRelativeDateLabel(state.selectedDate);
+        if (rel) {
+          el.relativeDateBadge.textContent = rel;
+          el.relativeDateBadge.style.display = 'inline-flex';
+        } else {
+          el.relativeDateBadge.style.display = 'none';
+        }
+
+        var today = getTodayISO();
+        var yesterday = shiftDateISO(today, -1);
+        el.todayBtn.classList.toggle('is-active', state.selectedDate === today);
+        el.yesterdayBtn.classList.toggle('is-active', state.selectedDate === yesterday);
+      }
+
+      function renderSummary(dayItems) {
+        var total = dayItems.length;
+        var done = 0;
+        for (var i = 0; i < dayItems.length; i++) {
+          if (dayItems[i].done) done++;
+        }
+        var pending = total - done;
+        var percent = total === 0 ? 0 : Math.round((done / total) * 100);
+
+        el.statTotal.textContent = String(total);
+        el.statDone.textContent = String(done);
+        el.statPending.textContent = String(pending);
+        el.progressPercent.textContent = percent + '%';
+        el.progressFill.style.width = percent + '%';
+        el.progressBar.setAttribute('aria-valuenow', String(percent));
+      }
+
+      function buildActivityElement(item) {
+        var li = document.createElement('li');
+        li.className = 'activity-item' + (item.done ? ' is-done' : '');
+        li.setAttribute('data-id', item.id);
+
+        // Checkbox
+        var cbWrap = document.createElement('div');
+        cbWrap.className = 'activity-checkbox-wrap';
+
+        var cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.className = 'activity-checkbox';
+        cb.checked = item.done;
+        cb.setAttribute('aria-label', (item.done ? 'ยกเลิกสถานะเสร็จแล้ว: ' : 'ทำเครื่องหมายว่าเสร็จแล้ว: ') + item.title);
+        cb.addEventListener('change', function () {
+          toggleActivityDone(item.id);
+        });
+        cbWrap.appendChild(cb);
+        li.appendChild(cbWrap);
+
+        // Body
+        var body = document.createElement('div');
+        body.className = 'activity-body';
+
+        var topRow = document.createElement('div');
+        topRow.className = 'activity-top';
+
+        var titleEl = document.createElement('span');
+        titleEl.className = 'activity-title';
+        titleEl.textContent = item.title;
+        topRow.appendChild(titleEl);
+        body.appendChild(topRow);
+
+        var metaRow = document.createElement('div');
+        metaRow.className = 'activity-meta';
+
+        if (item.time) {
+          var timeBadge = document.createElement('span');
+          timeBadge.className = 'time-badge';
+          timeBadge.appendChild(createSvgIcon([
+            { tag: 'circle', attrs: { cx: '12', cy: '12', r: '10' } },
+            { tag: 'polyline', attrs: { points: '12 6 12 12 16 14' } }
+          ], 12));
+          var timeText = document.createElement('span');
+          timeText.textContent = item.time + ' น.';
+          timeBadge.appendChild(timeText);
+          metaRow.appendChild(timeBadge);
+        }
+
+        var catBadge = document.createElement('span');
+        catBadge.className = 'category-badge ' + (CATEGORY_CLASS_MAP[item.category] || 'cat-other');
+        catBadge.textContent = item.category;
+        metaRow.appendChild(catBadge);
+
+        body.appendChild(metaRow);
+
+        if (item.note) {
+          var noteEl = document.createElement('p');
+          noteEl.className = 'activity-note';
+          noteEl.textContent = item.note;
+          body.appendChild(noteEl);
+        }
+
+        li.appendChild(body);
+
+        // Actions
+        var actions = document.createElement('div');
+        actions.className = 'activity-actions';
+
+        var editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.className = 'btn btn-ghost btn-sm';
+        editBtn.setAttribute('aria-label', 'แก้ไขกิจกรรม ' + item.title);
+        editBtn.setAttribute('title', 'แก้ไข');
+        editBtn.appendChild(createSvgIcon([
+          { tag: 'path', attrs: { d: 'M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7' } },
+          { tag: 'path', attrs: { d: 'M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z' } }
+        ], 15));
+        var editLabel = document.createElement('span');
+        editLabel.textContent = 'แก้ไข';
+        editBtn.appendChild(editLabel);
+        editBtn.addEventListener('click', function () {
+          openEditModal(item.id);
+        });
+
+        var deleteBtn = document.createElement('button');
+        deleteBtn.type = 'button';
+        deleteBtn.className = 'btn btn-danger-ghost btn-sm';
+        deleteBtn.setAttribute('aria-label', 'ลบกิจกรรม ' + item.title);
+        deleteBtn.setAttribute('title', 'ลบ');
+        deleteBtn.appendChild(createSvgIcon([
+          { tag: 'polyline', attrs: { points: '3 6 5 6 21 6' } },
+          { tag: 'path', attrs: { d: 'M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6' } },
+          { tag: 'path', attrs: { d: 'M10 11v6' } },
+          { tag: 'path', attrs: { d: 'M14 11v6' } },
+          { tag: 'path', attrs: { d: 'M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2' } }
+        ], 15));
+        var deleteLabel = document.createElement('span');
+        deleteLabel.textContent = 'ลบ';
+        deleteBtn.appendChild(deleteLabel);
+        deleteBtn.addEventListener('click', function () {
+          deleteActivity(item.id);
+        });
+
+        actions.appendChild(editBtn);
+        actions.appendChild(deleteBtn);
+        li.appendChild(actions);
+
+        return li;
+      }
+
+      function renderEmptyState(hasAnyForDay) {
+        while (el.emptyState.firstChild) {
+          el.emptyState.removeChild(el.emptyState.firstChild);
+        }
+
+        var iconWrap = document.createElement('div');
+        iconWrap.className = 'empty-state-icon';
+        if (hasAnyForDay) {
+          iconWrap.appendChild(createSvgIcon([
+            { tag: 'circle', attrs: { cx: '11', cy: '11', r: '8' } },
+            { tag: 'line', attrs: { x1: '21', y1: '21', x2: '16.65', y2: '16.65' } }
+          ], 24));
+        } else {
+          iconWrap.appendChild(createSvgIcon([
+            { tag: 'rect', attrs: { x: '3', y: '4', width: '18', height: '18', rx: '2', ry: '2' } },
+            { tag: 'line', attrs: { x1: '16', y1: '2', x2: '16', y2: '6' } },
+            { tag: 'line', attrs: { x1: '8', y1: '2', x2: '8', y2: '6' } },
+            { tag: 'line', attrs: { x1: '3', y1: '10', x2: '21', y2: '10' } }
+          ], 24));
+        }
+
+        var heading = document.createElement('h3');
+        var desc = document.createElement('p');
+
+        if (hasAnyForDay) {
+          heading.textContent = 'ไม่พบกิจกรรมที่ตรงกับตัวกรอง';
+          desc.textContent = 'ลองเปลี่ยนสถานะ หมวดหมู่ หรือล้างคำค้นหาเพื่อดูรายการทั้งหมดของวันนี้';
+        } else {
+          heading.textContent = 'ยังไม่มีกิจกรรมในวันที่เลือก';
+          desc.textContent = 'เริ่มบันทึกกิจกรรมแรกของคุณได้จากแบบฟอร์มด้านบนเลย';
+        }
+
+        el.emptyState.appendChild(iconWrap);
+        el.emptyState.appendChild(heading);
+        el.emptyState.appendChild(desc);
+
+        if (hasAnyForDay) {
+          var resetBtn = document.createElement('button');
+          resetBtn.type = 'button';
+          resetBtn.className = 'btn';
+          resetBtn.textContent = 'ล้างตัวกรองทั้งหมด';
+          resetBtn.addEventListener('click', resetFilters);
+          el.emptyState.appendChild(resetBtn);
+        }
+
+        el.emptyState.style.display = 'block';
+      }
+
+      function renderList(dayItems) {
+        var filtered = getFilteredActivities(dayItems);
+
+        while (el.activityList.firstChild) {
+          el.activityList.removeChild(el.activityList.firstChild);
+        }
+
+        if (filtered.length === 0) {
+          renderEmptyState(dayItems.length > 0);
+          return;
+        }
+
+        el.emptyState.style.display = 'none';
+        var frag = document.createDocumentFragment();
+        for (var i = 0; i < filtered.length; i++) {
+          frag.appendChild(buildActivityElement(filtered[i]));
+        }
+        el.activityList.appendChild(frag);
+      }
+
+      function render() {
+        renderDateBar();
+        var dayItems = getActivitiesForSelectedDate();
+        renderSummary(dayItems);
+        renderList(dayItems);
+        el.searchClearBtn.classList.toggle('is-visible', state.searchQuery.length > 0);
+      }
+
+      // CRUD actions
+      function addActivity(e) {
+        e.preventDefault();
+        var title = el.inputTitle.value.trim();
+        if (!title) {
+          el.formError.textContent = 'กรุณากรอกชื่อกิจกรรมก่อนเพิ่มรายการ';
+          el.inputTitle.focus();
+          return;
+        }
+
+        el.formError.textContent = '';
+
+        var newActivity = sanitizeActivity({
+          id: generateId(),
+          date: state.selectedDate,
+          title: title,
+          time: el.inputTime.value,
+          category: el.inputCategory.value,
+          note: el.inputNote.value,
+          done: false,
+          createdAt: Date.now()
+        });
+
+        if (!newActivity) return;
+
+        state.activities.push(newActivity);
+        saveActivities();
+
+        el.inputTitle.value = '';
+        el.inputTime.value = '';
+        el.inputNote.value = '';
+        el.inputTitle.focus();
+
+        render();
+        showToast('เพิ่มกิจกรรมเรียบร้อยแล้ว');
+      }
+
+      function toggleActivityDone(id) {
+        for (var i = 0; i < state.activities.length; i++) {
+          if (state.activities[i].id === id) {
+            state.activities[i].done = !state.activities[i].done;
+            break;
+          }
+        }
+        saveActivities();
+        render();
+      }
+
+      function deleteActivity(id) {
+        var idx = -1;
+        for (var i = 0; i < state.activities.length; i++) {
+          if (state.activities[i].id === id) {
+            idx = i;
+            break;
+          }
+        }
+        if (idx === -1) return;
+
+        lastDeletedItem = state.activities.splice(idx, 1)[0];
+        saveActivities();
+        render();
+
+        var itemToRestore = lastDeletedItem;
+        showToast('ลบกิจกรรม "' + itemToRestore.title + '" แล้ว', 'เลิกทำ', function () {
+          if (!itemToRestore) return;
+          var exists = state.activities.some(function (a) { return a.id === itemToRestore.id; });
+          if (!exists) {
+            state.activities.push(itemToRestore);
+            saveActivities();
+            render();
+            showToast('กู้คืนกิจกรรมเรียบร้อยแล้ว');
+          }
+        });
+      }
+
+      // Edit Modal
+      function openEditModal(id) {
+        var item = null;
+        for (var i = 0; i < state.activities.length; i++) {
+          if (state.activities[i].id === id) {
+            item = state.activities[i];
+            break;
+          }
+        }
+        if (!item) return;
+
+        lastFocusedBeforeModal = document.activeElement;
+        el.editId.value = item.id;
+        el.editTitle.value = item.title;
+        el.editDate.value = item.date;
+        el.editTime.value = item.time;
+        el.editCategory.value = item.category;
+        el.editNote.value = item.note;
+        el.editError.textContent = '';
+
+        el.editBackdrop.classList.add('is-open');
+        el.editBackdrop.setAttribute('aria-hidden', 'false');
+        el.editTitle.focus();
+      }
+
+      function closeEditModal() {
+        el.editBackdrop.classList.remove('is-open');
+        el.editBackdrop.setAttribute('aria-hidden', 'true');
+        el.editError.textContent = '';
+        if (lastFocusedBeforeModal && typeof lastFocusedBeforeModal.focus === 'function') {
+          lastFocusedBeforeModal.focus();
+        }
+      }
+
+      function saveEditedActivity(e) {
+        e.preventDefault();
+        var id = el.editId.value;
+        var title = el.editTitle.value.trim();
+        var date = el.editDate.value;
+
+        if (!title) {
+          el.editError.textContent = 'กรุณากรอกชื่อกิจกรรม';
+          el.editTitle.focus();
+          return;
+        }
+        if (!isValidDateISO(date)) {
+          el.editError.textContent = 'กรุณาเลือกวันที่ที่ถูกต้อง';
+          el.editDate.focus();
+          return;
+        }
+
+        for (var i = 0; i < state.activities.length; i++) {
+          if (state.activities[i].id === id) {
+            state.activities[i].title = title.slice(0, 160);
+            state.activities[i].date = date;
+            state.activities[i].time = /^\d{2}:\d{2}$/.test(el.editTime.value) ? el.editTime.value : '';
+            state.activities[i].category = VALID_CATEGORIES.indexOf(el.editCategory.value) !== -1 ? el.editCategory.value : 'อื่นๆ';
+            state.activities[i].note = el.editNote.value.trim().slice(0, 400);
+            break;
+          }
+        }
+
+        saveActivities();
+        closeEditModal();
+        render();
+        showToast('บันทึกการแก้ไขเรียบร้อยแล้ว');
+      }
+
+      // Filters
+      function setStatusFilter(status) {
+        state.statusFilter = status;
+        for (var i = 0; i < el.statusTabs.length; i++) {
+          var tab = el.statusTabs[i];
+          var active = tab.getAttribute('data-status') === status;
+          tab.classList.toggle('is-active', active);
+          tab.setAttribute('aria-selected', active ? 'true' : 'false');
+        }
+        render();
+      }
+
+      function resetFilters() {
+        state.statusFilter = 'all';
+        state.categoryFilter = 'all';
+        state.searchQuery = '';
+        el.filterCategory.value = 'all';
+        el.searchInput.value = '';
+        setStatusFilter('all');
+      }
+
+      // Export & Import JSON
+      function exportJSON() {
+        var payload = {
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          activities: state.activities
+        };
+        var json = JSON.stringify(payload, null, 2);
+        var blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'daily-activity-log-' + getTodayISO() + '.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () {
+          URL.revokeObjectURL(url);
+        }, 1000);
+        showToast('ดาวน์โหลดไฟล์สำรองข้อมูลเรียบร้อยแล้ว');
+      }
+
+      function handleImportFile(e) {
+        var file = e.target.files && e.target.files[0];
+        e.target.value = '';
+        if (!file) return;
+
+        var reader = new FileReader();
+        reader.onload = function () {
+          try {
+            var parsed = JSON.parse(String(reader.result));
+            var rawList = Array.isArray(parsed)
+              ? parsed
+              : (parsed && Array.isArray(parsed.activities) ? parsed.activities : null);
+
+            if (!rawList) {
+              showToast('รูปแบบไฟล์ JSON ไม่ถูกต้อง');
+              return;
+            }
+
+            var existingById = {};
+            for (var i = 0; i < state.activities.length; i++) {
+              existingById[state.activities[i].id] = i;
+            }
+
+            var importedCount = 0;
+            for (var j = 0; j < rawList.length; j++) {
+              var clean = sanitizeActivity(rawList[j]);
+              if (!clean) continue;
+              if (Object.prototype.hasOwnProperty.call(existingById, clean.id)) {
+                state.activities[existingById[clean.id]] = clean;
+              } else {
+                existingById[clean.id] = state.activities.length;
+                state.activities.push(clean);
+              }
+              importedCount++;
+            }
+
+            if (importedCount === 0) {
+              showToast('ไม่พบรายการกิจกรรมที่นำเข้าได้ในไฟล์นี้');
+              return;
+            }
+
+            saveActivities();
+            render();
+            showToast('นำเข้าข้อมูลสำเร็จ ' + importedCount + ' รายการ');
+          } catch (err) {
+            showToast('ไม่สามารถอ่านไฟล์ JSON ได้ กรุณาตรวจสอบไฟล์');
+          }
+        };
+        reader.onerror = function () {
+          showToast('เกิดข้อผิดพลาดในการอ่านไฟล์');
+        };
+        reader.readAsText(file, 'utf-8');
+      }
+
+      // Date navigation
+      function setSelectedDate(iso) {
+        if (!isValidDateISO(iso)) return;
+        state.selectedDate = iso;
+        render();
+      }
+
+      // Bind events
+      function bindEvents() {
+        el.prevDayBtn.addEventListener('click', function () {
+          setSelectedDate(shiftDateISO(state.selectedDate, -1));
+        });
+        el.nextDayBtn.addEventListener('click', function () {
+          setSelectedDate(shiftDateISO(state.selectedDate, 1));
+        });
+        el.todayBtn.addEventListener('click', function () {
+          setSelectedDate(getTodayISO());
+        });
+        el.yesterdayBtn.addEventListener('click', function () {
+          setSelectedDate(shiftDateISO(getTodayISO(), -1));
+        });
+        el.datePicker.addEventListener('change', function () {
+          if (el.datePicker.value) {
+            setSelectedDate(el.datePicker.value);
+          }
+        });
+
+        el.addForm.addEventListener('submit', addActivity);
+        el.inputTitle.addEventListener('input', function () {
+          if (el.formError.textContent) {
+            el.formError.textContent = '';
+          }
+        });
+
+        for (var i = 0; i < el.statusTabs.length; i++) {
+          (function (tab) {
+            tab.addEventListener('click', function () {
+              setStatusFilter(tab.getAttribute('data-status'));
+            });
+          })(el.statusTabs[i]);
+        }
+
+        el.filterCategory.addEventListener('change', function () {
+          state.categoryFilter = el.filterCategory.value;
+          render();
+        });
+
+        el.searchInput.addEventListener('input', function () {
+          state.searchQuery = el.searchInput.value;
+          render();
+        });
+
+        el.searchClearBtn.addEventListener('click', function () {
+          state.searchQuery = '';
+          el.searchInput.value = '';
+          el.searchInput.focus();
+          render();
+        });
+
+        el.exportBtn.addEventListener('click', exportJSON);
+        el.importBtn.addEventListener('click', function () {
+          el.importFileInput.click();
+        });
+        el.importFileInput.addEventListener('change', handleImportFile);
+
+        el.themeToggleBtn.addEventListener('click', toggleTheme);
+
+        el.editForm.addEventListener('submit', saveEditedActivity);
+        el.editCloseBtn.addEventListener('click', closeEditModal);
+        el.editCancelBtn.addEventListener('click', closeEditModal);
+        el.editBackdrop.addEventListener('click', function (e) {
+          if (e.target === el.editBackdrop) {
+            closeEditModal();
+          }
+        });
+
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape' && el.editBackdrop.classList.contains('is-open')) {
+            closeEditModal();
+          }
+        });
+      }
+
+      // Initialize
+      initTheme();
+      state.activities = loadActivities();
+      bindEvents();
+      render();
+    })();
+  </script>
+</body>
+</html>
